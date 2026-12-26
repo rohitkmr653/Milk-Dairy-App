@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>मिल्क डेयरी प्रबंधन सिस्टम | Milk Dairy Management System</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', sans-serif;
+      background-color: #f0f9f4;
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: white !important; }
+      main { padding: 0 !important; }
+    }
+    .active-nav {
+      background: linear-gradient(135deg, #16a34a, #0284c7);
+      color: white !important;
+      box-shadow: 0 4px 12px rgba(22, 163, 74, 0.25);
+    }
+    .table-scroll::-webkit-scrollbar { height: 6px; width: 6px; }
+    .table-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+  </style>
+</head>
+<body class="text-slate-800">
+
+  <!-- LOGIN SCREEN -->
+  <div id="loginScreen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-emerald-50 via-sky-50 to-white">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-xl border border-emerald-100 p-8">
+      <div class="flex justify-between items-center mb-6">
+        <div class="flex items-center gap-3">
+          <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-500 to-sky-500 flex items-center justify-center text-white shadow-md">
+            <i data-lucide="milk" class="w-7 h-7"></i>
+          </div>
+          <div>
+            <h1 class="text-xl font-bold text-slate-900" id="loginDairyTitle">श्री श्याम डेयरी</h1>
+            <p class="text-xs text-emerald-600 font-medium" data-i18n="loginSubtitle">डेयरी प्रबंधन पोर्टल</p>
+          </div>
+        </div>
+        <button onclick="toggleLanguage()" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100 transition">
+          <span id="loginLangBtn">EN</span>
+        </button>
+      </div>
+
+      <div class="flex gap-2 p-1 bg-slate-100 rounded-xl mb-6">
+        <button onclick="switchLoginRole('admin')" id="roleAdminBtn" class="flex-1 py-2 text-sm font-semibold rounded-lg bg-white text-emerald-700 shadow-sm" data-i18n="adminLogin">एडमिन लॉगिन</button>
+        <button onclick="switchLoginRole('customer')" id="roleCustomerBtn" class="flex-1 py-2 text-sm font-semibold rounded-lg text-slate-600" data-i18n="customerLogin">ग्राहक पोर्टल</button>
+      </div>
+
+      <form onsubmit="handleLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1.5" data-i18n="username">यूज़रनेम / मोबाइल नंबर</label>
+          <input type="text" id="loginUser" value="admin" required class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 outline-none text-sm" />
+        </div>
+        <div id="passwordField">
+          <label class="block text-xs font-semibold text-slate-600 mb-1.5" data-i18n="password">पासवर्ड</label>
+          <input type="password" id="loginPass" value="admin123" required class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 outline-none text-sm" />
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-sky-600 text-white font-semibold text-sm hover:opacity-95 shadow-lg shadow-emerald-200 transition" data-i18n="loginBtn">लॉगिन करें</button>
+      </form>
+      <div class="mt-4 flex justify-between items-center text-xs">
+        <button type="button" onclick="openChangePassModal('login')" class="text-sky-700 font-semibold hover:underline" data-i18n="changePasswordLink">पासवर्ड बदलें?</button>
+        <span class="text-slate-400">UPI: +91 8293088136</span>
+      </div>
+      <div class="mt-4 p-3 rounded-xl bg-emerald-50 text-xs text-emerald-800 border border-emerald-100">
+        <strong>डेमो एडमिन:</strong> admin / admin123 <br/>
+        <strong>डेमो ग्राहक:</strong> 9876543210 / 1234 (राहुल कुमार)
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APP -->
+  <div id="mainApp" class="hidden min-h-screen flex flex-col md:flex-row">
+    <!-- SIDEBAR -->
+    <aside class="no-print w-full md:w-64 bg-white border-r border-emerald-100 flex flex-col shadow-sm z-20">
+      <div class="p-4 border-b border-emerald-100 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-sky-500 flex items-center justify-center text-white">
+            <i data-lucide="milk" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <h2 id="sidebarDairyName" class="font-bold text-slate-900 text-sm leading-tight">श्री श्याम डेयरी</h2>
+            <span class="text-[11px] text-emerald-600 font-medium" id="loggedInRoleBadge">Admin Panel</span>
+          </div>
+        </div>
+        <button onclick="document.getElementById('mobileNav').classList.toggle('hidden')" class="md:hidden p-2 rounded-lg bg-slate-100">
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <nav id="mobileNav" class="hidden md:flex flex-col gap-1 p-3 flex-1">
+        <button onclick="showSection('dashboard')" data-nav="dashboard" class="nav-btn active-nav flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-emerald-50 transition">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i> <span data-i18n="navDashboard">डैशबोर्ड</span>
+        </button>
+        <button onclick="showSection('milkEntry')" data-nav="milkEntry" class="nav-btn admin-only flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-emerald-50 transition">
+          <i data-lucide="clipboard-plus" class="w-4 h-4"></i> <span data-i18n="navMilkEntry">दैनिक दूध एंट्री</span>
+        </button>
+        <button onclick="showSection('customers')" data-nav="customers" class="nav-btn admin-only flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-emerald-50 transition">
+          <i data-lucide="users" class="w-4 h-4"></i> <span data-i18n="navCustomers">ग्राहक प्रबंधन</span>
+        </button>
+        <button onclick="showSection('billing')" data-nav="billing" class="nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-emerald-50 transition">
+          <i data-lucide="file-text" class="w-4 h-4"></i> <span data-i18n="navBilling">मासिक बिल और इनवॉइस</span>
+        </button>
+        <button onclick="showSection('payments')" data-nav="payments" class="nav-btn admin-only flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-emerald-50 transition">
+          <i data-lucide="indian-rupee" class="w-4 h-4"></i> <span data-i18n="navPayments">भुगतान प्रबंधन</span>
+        </button>
+        <button onclick="showSection('reports')" data-nav="reports" class="nav-btn admin-only flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-emerald-50 transition">
+          <i data-lucide="bar-chart-3" class="w-4 h-4"></i> <span data-i18n="navReports">रिपोर्ट्स</span>
+        </button>
+        <button onclick="showSection('settings')" data-nav="settings" class="nav-btn admin-only flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-emerald-50 transition">
+          <i data-lucide="settings" class="w-4 h-4"></i> <span data-i18n="navSettings">बिजनेस सेटिंग्स</span>
+        </button>
+        <button onclick="openChangePassModal('inside')" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-sky-700 hover:bg-sky-50 transition">
+          <i data-lucide="key-round" class="w-4 h-4"></i> <span data-i18n="changePasswordLink">पासवर्ड बदलें</span>
+        </button>
+        <div class="mt-auto pt-4 border-t border-slate-100">
+          <button onclick="logout()" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-rose-600 hover:bg-rose-50 transition">
+            <i data-lucide="log-out" class="w-4 h-4"></i> <span data-i18n="logout">लॉगआउट</span>
+          </button>
+        </div>
+      </nav>
+    </aside>
+
+    <!-- CONTENT -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <header class="no-print bg-white border-b border-emerald-100 px-4 md:px-6 py-3 flex items-center justify-between sticky top-0 z-10">
+        <div>
+          <h1 id="pageTitle" class="text-lg font-bold text-slate-800" data-i18n="navDashboard">डैशबोर्ड</h1>
+          <p class="text-xs text-slate-500" id="todayDateDisplay"></p>
+        </div>
+        <button onclick="toggleLanguage()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100 transition">
+          <i data-lucide="languages" class="w-3.5 h-3.5"></i>
+          <span id="headerLangBtn">English</span>
+        </button>
+      </header>
+
+      <main class="p-4 md:p-6 space-y-6 flex-1 overflow-y-auto">
+        <!-- DASHBOARD -->
+        <section id="sec-dashboard" class="space-y-6">
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4" id="dashboardCards"></div>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="bg-white rounded-2xl p-4 border border-emerald-100 shadow-sm">
+              <h3 class="text-sm font-bold text-slate-700 mb-3" data-i18n="chartDailyMilk">दैनिक दूध सप्लाई (पिछले 7 दिन)</h3>
+              <canvas id="dailyMilkChart" height="200"></canvas>
+            </div>
+            <div class="bg-white rounded-2xl p-4 border border-emerald-100 shadow-sm">
+              <h3 class="text-sm font-bold text-slate-700 mb-3" data-i18n="chartPaidPending">प्राप्त बनाम बाकी भुगतान</h3>
+              <canvas id="paidPendingChart" height="200"></canvas>
+            </div>
+          </div>
+        </section>
+
+        <!-- DAILY MILK ENTRY -->
+        <section id="sec-milkEntry" class="hidden space-y-5">
+          <div class="bg-white rounded-2xl p-5 border border-emerald-100 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <h2 class="font-bold text-slate-800 flex items-center gap-2">
+                <i data-lucide="sun" class="w-5 h-5 text-amber-500"></i>
+                <span data-i18n="dailyMilkEntryTitle">सुबह और शाम की दूध एंट्री</span>
+              </h2>
+              <div class="flex items-center gap-2">
+                <input type="date" id="entryDate" onchange="renderBulkEntryTable()" class="px-3 py-1.5 rounded-xl border border-slate-200 text-sm outline-none" />
+                <select id="entrySession" onchange="renderBulkEntryTable()" class="px-3 py-1.5 rounded-xl border border-slate-200 text-sm font-medium bg-emerald-50 text-emerald-800">
+                  <option value="morning" data-i18n="morningSession">सुबह (Morning)</option>
+                  <option value="evening" data-i18n="eveningSession">शाम (Evening)</option>
+                </select>
+              </div>
+            </div>
+            <p class="text-xs text-slate-500 mb-4" data-i18n="bulkEntryHint">एक साथ सभी ग्राहकों के लिए दूध की मात्रा (0.25, 0.5, 1.5, 2.5 लीटर) दर्ज करें।</p>
+            <div class="table-scroll overflow-x-auto">
+              <table class="w-full text-sm text-left border-collapse">
+                <thead class="bg-emerald-50 text-emerald-900">
+                  <tr>
+                    <th class="p-3 rounded-l-xl" data-i18n="customer">ग्राहक</th>
+                    <th class="p-3" data-i18n="milkType">प्रकार</th>
+                    <th class="p-3" data-i18n="qtyLitre">मात्रा (लीटर)</th>
+                    <th class="p-3" data-i18n="ratePerLitre">रेट (₹/ली.)</th>
+                    <th class="p-3" data-i18n="amount">राशि (₹)</th>
+                    <th class="p-3 rounded-r-xl" data-i18n="action">एक्शन</th>
+                  </tr>
+                </thead>
+                <tbody id="bulkEntryBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+            <div class="mt-4 flex justify-end">
+              <button onclick="saveAllBulkEntries()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-sky-600 text-white text-sm font-semibold shadow-md hover:opacity-95" data-i18n="saveAllEntries">सभी एंट्री सेव करें</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- CUSTOMERS -->
+        <section id="sec-customers" class="hidden space-y-5">
+          <div class="bg-white rounded-2xl p-5 border border-emerald-100 shadow-sm">
+            <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
+              <input type="text" id="customerSearch" oninput="renderCustomersTable()" placeholder="Search name / mobile..." class="px-4 py-2 rounded-xl border border-slate-200 text-sm w-full sm:w-64 outline-none" />
+              <button onclick="openCustomerModal()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 flex items-center gap-1.5">
+                <i data-lucide="user-plus" class="w-4 h-4"></i> <span data-i18n="addCustomer">नया ग्राहक जोड़ें</span>
+              </button>
+            </div>
+            <div class="table-scroll overflow-x-auto">
+              <table class="w-full text-sm text-left">
+                <thead class="bg-sky-50 text-sky-900">
+                  <tr>
+                    <th class="p-3">ID</th>
+                    <th class="p-3" data-i18n="customerName">नाम</th>
+                    <th class="p-3" data-i18n="mobile">मोबाइल</th>
+                    <th class="p-3" data-i18n="milkType">प्रकार</th>
+                    <th class="p-3" data-i18n="rate">रेट</th>
+                    <th class="p-3" data-i18n="dailyQty">सुबह/शाम</th>
+                    <th class="p-3" data-i18n="status">स्थिति</th>
+                    <th class="p-3" data-i18n="action">एक्शन</th>
+                  </tr>
+                </thead>
+                <tbody id="customersTableBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- BILLING -->
+        <section id="sec-billing" class="hidden space-y-5">
+          <div class="bg-white rounded-2xl p-5 border border-emerald-100 shadow-sm">
+            <div class="no-print flex flex-wrap gap-3 items-end mb-5">
+              <div class="admin-only">
+                <label class="block text-xs font-semibold text-slate-600 mb-1" data-i18n="customer">ग्राहक</label>
+                <select id="billCustomerSelect" onchange="generateMonthlyBillView()" class="px-3 py-2 rounded-xl border border-slate-200 text-sm min-w-[180px]"></select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1" data-i18n="selectMonth">महीना चुनें</label>
+                <input type="month" id="billMonthSelect" onchange="generateMonthlyBillView()" class="px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+              </div>
+              <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-sky-600 text-white text-sm font-semibold flex items-center gap-1.5 hover:bg-sky-700">
+                <i data-lucide="printer" class="w-4 h-4"></i> <span data-i18n="printPdf">PDF / प्रिंट</span>
+              </button>
+              <button onclick="openUpiQrModal()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold flex items-center gap-1.5 hover:bg-indigo-700">
+                <i data-lucide="qr-code" class="w-4 h-4"></i> <span data-i18n="payViaUpiQr">UPI QR भुगतान</span>
+              </button>
+              <button onclick="shareBillWhatsApp()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-semibold flex items-center gap-1.5 hover:bg-emerald-700">
+                <i data-lucide="message-circle" class="w-4 h-4"></i> <span data-i18n="shareWhatsapp">WhatsApp भेजें (+UPI QR)</span>
+              </button>
+            </div>
+            <div id="monthlyBillContainer"></div>
+          </div>
+        </section>
+
+        <!-- PAYMENTS -->
+        <section id="sec-payments" class="hidden space-y-5">
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <div class="bg-white rounded-2xl p-5 border border-emerald-100 shadow-sm h-fit">
+              <div class="flex justify-between items-center mb-4">
+                <h3 class="font-bold text-slate-800" id="paymentFormTitle" data-i18n="recordPayment">नया भुगतान दर्ज करें</h3>
+                <button type="button" id="cancelPayEditBtn" onclick="resetPaymentForm()" class="hidden text-xs text-rose-600 font-semibold">Cancel</button>
+              </div>
+              <form onsubmit="handleSavePayment(event)" class="space-y-3">
+                <input type="hidden" id="editPayId" />
+                <select id="payCustomer" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"></select>
+                <input type="date" id="payDate" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+                <input type="number" step="0.01" id="payAmount" required placeholder="Amount ₹" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+                <select id="payMode" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">
+                  <option value="Cash">Cash (नकद)</option>
+                  <option value="UPI">UPI</option>
+                  <option value="Bank">Bank Transfer</option>
+                </select>
+                <input type="text" id="payRemark" placeholder="Remarks" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+                <button type="submit" id="savePayBtn" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-semibold text-sm hover:bg-emerald-700" data-i18n="savePayment">भुगतान सेव करें</button>
+              </form>
+            </div>
+            <div class="lg:col-span-2 bg-white rounded-2xl p-5 border border-emerald-100 shadow-sm">
+              <h3 class="font-bold text-slate-800 mb-4" data-i18n="paymentHistory">भुगतान इतिहास</h3>
+              <div class="table-scroll overflow-x-auto">
+                <table class="w-full text-sm text-left">
+                  <thead class="bg-emerald-50 text-emerald-900">
+                    <tr>
+                      <th class="p-3" data-i18n="date">तारीख</th>
+                      <th class="p-3" data-i18n="customer">ग्राहक</th>
+                      <th class="p-3" data-i18n="amount">राशि</th>
+                      <th class="p-3" data-i18n="paymentMode">माध्यम</th>
+                      <th class="p-3" data-i18n="remarks">टिप्पणी</th>
+                      <th class="p-3" data-i18n="action">एक्शन</th>
+                    </tr>
+                  </thead>
+                  <tbody id="paymentsTableBody" class="divide-y divide-slate-100"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- REPORTS -->
+        <section id="sec-reports" class="hidden space-y-5">
+          <div class="bg-white rounded-2xl p-5 border border-emerald-100 shadow-sm">
+            <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
+              <h3 class="font-bold text-slate-800" data-i18n="pendingReport">ग्राहक-वार बाकी भुगतान रिपोर्ट</h3>
+              <button onclick="exportReportCSV()" class="px-4 py-2 rounded-xl bg-sky-600 text-white text-sm font-semibold hover:bg-sky-700 flex items-center gap-1.5">
+                <i data-lucide="download" class="w-4 h-4"></i> CSV डाउनलोड
+              </button>
+            </div>
+            <div class="table-scroll overflow-x-auto">
+              <table class="w-full text-sm text-left">
+                <thead class="bg-sky-50 text-sky-900">
+                  <tr>
+                    <th class="p-3" data-i18n="customer">ग्राहक</th>
+                    <th class="p-3" data-i18n="mobile">मोबाइल</th>
+                    <th class="p-3" data-i18n="totalMilk">कुल दूध (L)</th>
+                    <th class="p-3" data-i18n="totalBill">कुल बिल (₹)</th>
+                    <th class="p-3" data-i18n="totalPaid">प्राप्त (₹)</th>
+                    <th class="p-3" data-i18n="balanceDue">बाकी (₹)</th>
+                  </tr>
+                </thead>
+                <tbody id="reportsTableBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- SETTINGS -->
+        <section id="sec-settings" class="hidden">
+          <div class="max-w-xl bg-white rounded-2xl p-6 border border-emerald-100 shadow-sm space-y-6">
+            <div>
+              <h3 class="font-bold text-slate-800 mb-4" data-i18n="navSettings">बिजनेस सेटिंग्स</h3>
+              <form onsubmit="saveSettings(event)" class="space-y-4">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1" data-i18n="dairyName">डेयरी का नाम</label>
+                  <input type="text" id="setDairyName" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1" data-i18n="ownerName">मालिक का नाम</label>
+                  <input type="text" id="setOwnerName" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1" data-i18n="mobile">मोबाइल / WhatsApp नंबर</label>
+                  <input type="text" id="setPhone" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">UPI ID / नंबर (QR कोड के लिए)</label>
+                  <input type="text" id="setUpiId" placeholder="8293088136@ybl" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1" data-i18n="defaultRate">डिफ़ॉल्ट दूध रेट (₹/ली.)</label>
+                  <input type="number" id="setRate" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+                </div>
+                <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700" data-i18n="saveSettings">सेटिंग्स सेव करें</button>
+              </form>
+            </div>
+            <div class="pt-4 border-t border-slate-100 flex flex-wrap gap-2">
+              <button onclick="openChangePassModal('inside')" class="px-4 py-2 rounded-xl bg-sky-600 text-white text-xs font-semibold">Change Admin Password</button>
+              <button onclick="exportBackupJSON()" class="px-4 py-2 rounded-xl bg-slate-800 text-white text-xs font-semibold">Backup JSON</button>
+              <button onclick="resetDemoData()" class="px-4 py-2 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 text-xs font-semibold">Reset Data</button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- CUSTOMER ADD/EDIT MODAL -->
+  <div id="customerModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-md p-6 shadow-2xl">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="font-bold text-slate-800" id="customerModalTitle" data-i18n="addCustomer">नया ग्राहक जोड़ें</h3>
+        <button onclick="closeCustomerModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="saveCustomer(event)" class="space-y-3">
+        <input type="hidden" id="editCustId" />
+        <input type="text" id="custName" required placeholder="Customer Name" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+        <input type="tel" id="custMobile" required placeholder="Mobile Number" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+        <input type="text" id="custAddress" placeholder="Address" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+        <div class="grid grid-cols-2 gap-3">
+          <select id="custType" class="px-3 py-2 rounded-xl border border-slate-200 text-sm">
+            <option value="Cow Milk">Cow Milk (गाय)</option>
+            <option value="Buffalo Milk">Buffalo Milk (भैंस)</option>
+            <option value="Full Cream">Full Cream</option>
+          </select>
+          <input type="number" step="0.5" id="custRate" required placeholder="Rate ₹/L" value="60" class="px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <input type="number" step="0.25" id="custMorning" placeholder="Morning L" value="1" class="px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+          <input type="number" step="0.25" id="custEvening" placeholder="Evening L" value="1" class="px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <input type="number" step="0.01" id="custPrevBal" placeholder="Previous Pending ₹" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+          <select id="custStatus" class="px-3 py-2 rounded-xl border border-slate-200 text-sm">
+            <option value="Active">Active</option>
+            <option value="Inactive">Inactive</option>
+          </select>
+        </div>
+        <input type="text" id="custPass" placeholder="Portal Password (default: 1234)" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-semibold text-sm hover:bg-emerald-700" data-i18n="save">सेव करें</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- CHANGE PASSWORD MODAL -->
+  <div id="changePassModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-sm p-6 shadow-2xl">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="font-bold text-slate-800" data-i18n="changePasswordLink">पासवर्ड बदलें</h3>
+        <button onclick="document.getElementById('changePassModal').classList.add('hidden')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="handleChangePassword(event)" class="space-y-3">
+        <div id="cpRoleRow">
+          <select id="cpRole" onchange="toggleCpMobileField()" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">
+            <option value="admin">Admin Password</option>
+            <option value="customer">Customer Portal Password</option>
+          </select>
+        </div>
+        <div id="cpMobileRow" class="hidden">
+          <input type="tel" id="cpMobile" placeholder="Customer Mobile Number" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+        </div>
+        <input type="password" id="cpOldPass" required placeholder="Current Password (वर्तमान पासवर्ड)" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+        <input type="password" id="cpNewPass" required minlength="4" placeholder="New Password (नया पासवर्ड)" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-sky-600 text-white font-semibold text-sm hover:bg-sky-700" data-i18n="save">अपडेट करें</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- UPI QR PAYMENT MODAL -->
+  <div id="upiQrModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-sm p-6 shadow-2xl text-center">
+      <div class="flex justify-between items-center mb-3">
+        <h3 class="font-bold text-slate-800">UPI QR भुगतान</h3>
+        <button onclick="document.getElementById('upiQrModal').classList.add('hidden')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <p class="text-xs text-slate-500 mb-3" id="upiQrSubText"></p>
+      <div class="bg-slate-50 p-4 rounded-2xl inline-block border border-slate-200 mb-3">
+        <img id="upiQrImg" src="" alt="UPI QR Code" class="w-48 h-48 mx-auto rounded-lg" />
+      </div>
+      <p class="text-sm font-bold text-emerald-700 mb-1" id="upiQrAmount"></p>
+      <p class="text-xs text-slate-500 mb-4">UPI ID / Phone: <span class="font-semibold text-slate-800" id="upiQrIdText"></span></p>
+      <a id="upiDirectPayLink" href="#" class="block w-full py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-sky-600 text-white font-semibold text-sm hover:opacity-95 mb-2">Pay Now via UPI App</a>
+      <button type="button" onclick="shareBillWhatsApp()" class="w-full py-2 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold text-xs hover:bg-emerald-100">Share Bill + UPI Link on WhatsApp</button>
+    </div>
+  </div>
+
+<script>
+  const i18n = {
+    hi: {
+      loginSubtitle: "डेयरी प्रबंधन पोर्टल", adminLogin: "एडमिन लॉगिन", customerLogin: "ग्राहक पोर्टल",
+      username: "यूज़रनेम / मोबाइल नंबर", password: "पासवर्ड", loginBtn: "लॉगिन करें", logout: "लॉगआउट",
+      changePasswordLink: "पासवर्ड बदलें",
+      navDashboard: "डैशबोर्ड", navMilkEntry: "दैनिक दूध एंट्री", navCustomers: "ग्राहक प्रबंधन",
+      navBilling: "मासिक बिल और इनवॉइस", navPayments: "भुगतान प्रबंधन", navReports: "रिपोर्ट्स", navSettings: "बिजनेस सेटिंग्स",
+      chartDailyMilk: "दैनिक दूध सप्लाई (पिछले 7 दिन)", chartPaidPending: "प्राप्त बनाम बाकी भुगतान",
+      dailyMilkEntryTitle: "सुबह और शाम की दूध एंट्री", morningSession: "सुबह (Morning)", eveningSession: "शाम (Evening)",
+      bulkEntryHint: "एक साथ सभी ग्राहकों के लिए दूध की मात्रा (0.25, 0.5, 1.5, 2.5 लीटर) दर्ज करें।",
+      customer: "ग्राहक", milkType: "प्रकार", qtyLitre: "मात्रा (लीटर)", ratePerLitre: "रेट (₹/ली.)", amount: "राशि (₹)", action: "एक्शन",
+      saveAllEntries: "सभी एंट्री सेव करें", addCustomer: "नया ग्राहक जोड़ें", editCustomer: "ग्राहक संपादित करें", customerName: "नाम", mobile: "मोबाइल",
+      rate: "रेट", dailyQty: "सुबह/शाम", status: "स्थिति", selectMonth: "महीना चुनें", printPdf: "PDF / प्रिंट",
+      payViaUpiQr: "UPI QR भुगतान", shareWhatsapp: "WhatsApp भेजें (+UPI QR)", recordPayment: "नया भुगतान दर्ज करें", editPayment: "भुगतान अपडेट करें",
+      date: "तारीख", paymentMode: "माध्यम", remarks: "टिप्पणी", savePayment: "भुगतान सेव करें", paymentHistory: "भुगतान इतिहास",
+      pendingReport: "ग्राहक-वार बाकी भुगतान रिपोर्ट", totalMilk: "कुल दूध (L)", totalBill: "कुल बिल (₹)", totalPaid: "प्राप्त (₹)", balanceDue: "बाकी (₹)",
+      dairyName: "डेयरी का नाम", ownerName: "मालिक का नाम", defaultRate: "डिफ़ॉल्ट दूध रेट (₹/ली.)", saveSettings: "सेटिंग्स सेव करें", save: "सेव करें"
+    },
+    en: {
+      loginSubtitle: "Dairy Management Portal", adminLogin: "Admin Login", customerLogin: "Customer Portal",
+      username: "Username / Mobile Number", password: "Password", loginBtn: "Sign In", logout: "Logout",
+      changePasswordLink: "Change Password",
+      navDashboard: "Dashboard", navMilkEntry: "Daily Milk Entry", navCustomers: "Customers",
+      navBilling: "Monthly Billing", navPayments: "Payments", navReports: "Reports", navSettings: "Settings",
+      chartDailyMilk: "Daily Milk Supply (Last 7 Days)", chartPaidPending: "Paid vs Pending Payments",
+      dailyMilkEntryTitle: "Morning & Evening Milk Entry", morningSession: "Morning", eveningSession: "Evening",
+      bulkEntryHint: "Enter decimal milk quantities (0.25, 0.5, 1.5, 2.5 L) for multiple customers at once.",
+      customer: "Customer", milkType: "Type", qtyLitre: "Qty (L)", ratePerLitre: "Rate (₹/L)", amount: "Amount (₹)", action: "Action",
+      saveAllEntries: "Save All Entries", addCustomer: "Add Customer", editCustomer: "Edit Customer", customerName: "Name", mobile: "Mobile",
+      rate: "Rate", dailyQty: "Morn/Eve", status: "Status", selectMonth: "Select Month", printPdf: "PDF / Print",
+      payViaUpiQr: "Pay via UPI QR", shareWhatsapp: "Send WhatsApp (+UPI QR)", recordPayment: "Record Payment", editPayment: "Update Payment",
+      date: "Date", paymentMode: "Mode", remarks: "Remarks", savePayment: "Save Payment", paymentHistory: "Payment History",
+      pendingReport: "Customer-wise Due Report", totalMilk: "Total Milk (L)", totalBill: "Total Bill (₹)", totalPaid: "Paid (₹)", balanceDue: "Due (₹)",
+      dairyName: "Dairy Name", ownerName: "Owner Name", defaultRate: "Default Rate (₹/L)", saveSettings: "Save Settings", save: "Save"
+    }
+  };
+
+  const defaultState = () => {
+    const s = {
+      lang: 'hi',
+      role: 'admin',
+      currentCustomerId: null,
+      adminPass: 'admin123',
+      settings: { name: 'श्री श्याम डेयरी', owner: 'रोहित राज', phone: '918293088136', upiId: '8293088136@ybl', defaultRate: 60 },
+      customers: [
+        { id: 'C001', name: 'राहुल कुमार', mobile: '9876543210', address: 'मुख्य बाजार', type: 'Buffalo Milk', rate: 60, morning: 1.5, evening: 1, prevBalance: 0, status: 'Active', password: '1234' },
+        { id: 'C002', name: 'अमित वर्मा', mobile: '9811223344', address: 'स्टेशन रोड', type: 'Cow Milk', rate: 55, morning: 1, evening: 0.5, prevBalance: 200, status: 'Active', password: '1234' }
+      ],
+      entries: [],
+      payments: [
+        { id: 'P001', customerId: 'C001', date: new Date().toISOString().slice(0,10), amount: 3000, mode: 'UPI', remark: 'Monthly advance' }
+      ]
+    };
+    const today = new Date();
+    for (let i = 0; i < 5; i++) {
+      const d = new Date(today); d.setDate(today.getDate() - i);
+      const ds = d.toISOString().slice(0,10);
+      s.customers.forEach(c => {
+        s.entries.push({ date: ds, session: 'morning', customerId: c.id, qty: c.morning, rate: c.rate, amount: Number((c.morning * c.rate).toFixed(2)) });
+        s.entries.push({ date: ds, session: 'evening', customerId: c.id, qty: c.evening, rate: c.rate, amount: Number((c.evening * c.rate).toFixed(2)) });
+      });
+    }
+    return s;
+  };
+
+  let state = defaultState();
+  function loadState() {
+    const saved = localStorage.getItem('dairy_mgmt_state_v2');
+    if (saved) {
+      state = JSON.parse(saved);
+      if (!state.adminPass) state.adminPass = 'admin123';
+      if (!state.settings.upiId) state.settings.upiId = '8293088136@ybl';
+      state.customers.forEach(c => { if (!c.password) c.password = '1234'; });
+    } else saveState();
+  }
+  function saveState() { localStorage.setItem('dairy_mgmt_state_v2', JSON.stringify(state)); }
+
+  function applyLanguage() {
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+      const k = el.getAttribute('data-i18n');
+      if (i18n[state.lang][k]) el.textContent = i18n[state.lang][k];
+    });
+    document.getElementById('headerLangBtn').textContent = state.lang === 'hi' ? 'English' : 'हिंदी';
+    document.getElementById('loginLangBtn').textContent = state.lang === 'hi' ? 'EN' : 'हिंदी';
+    document.getElementById('sidebarDairyName').textContent = state.settings.name;
+    document.getElementById('loginDairyTitle').textContent = state.settings.name;
+    if (!document.getElementById('mainApp').classList.contains('hidden')) {
+      renderDashboard(); renderCustomersTable(); renderBulkEntryTable(); generateMonthlyBillView(); renderPaymentsTable(); renderReportsTable();
+    }
+  }
+  function toggleLanguage() { state.lang = state.lang === 'hi' ? 'en' : 'hi'; saveState(); applyLanguage(); }
+
+  let loginRole = 'admin';
+  function switchLoginRole(r) {
+    loginRole = r;
+    document.getElementById('roleAdminBtn').className = r === 'admin' ? 'flex-1 py-2 text-sm font-semibold rounded-lg bg-white text-emerald-700 shadow-sm' : 'flex-1 py-2 text-sm font-semibold rounded-lg text-slate-600';
+    document.getElementById('roleCustomerBtn').className = r === 'customer' ? 'flex-1 py-2 text-sm font-semibold rounded-lg bg-white text-emerald-700 shadow-sm' : 'flex-1 py-2 text-sm font-semibold rounded-lg text-slate-600';
+    document.getElementById('loginUser').value = r === 'admin' ? 'admin' : '9876543210';
+    document.getElementById('loginPass').value = r === 'admin' ? state.adminPass : '1234';
+  }
+
+  function handleLogin(e) {
+    e.preventDefault();
+    const user = document.getElementById('loginUser').value.trim();
+    const pass = document.getElementById('loginPass').value;
+    if (loginRole === 'admin') {
+      if (user !== 'admin' || pass !== state.adminPass) return alert(state.lang==='hi'?'गलत यूज़रनेम या पासवर्ड!':'Invalid username or password!');
+      state.role = 'admin'; state.currentCustomerId = null;
+      document.querySelectorAll('.admin-only').forEach(el => el.classList.remove('hidden'));
+      document.getElementById('loggedInRoleBadge').textContent = 'Admin Panel';
+    } else {
+      const cust = state.customers.find(c => c.mobile === user);
+      if (!cust) return alert(state.lang==='hi'?'मोबाइल नंबर नहीं मिला!':'Mobile number not found!');
+      if (pass !== (cust.password || '1234')) return alert(state.lang==='hi'?'गलत पासवर्ड!':'Invalid password!');
+      state.role = 'customer'; state.currentCustomerId = cust.id;
+      document.querySelectorAll('.admin-only').forEach(el => el.classList.add('hidden'));
+      document.getElementById('loggedInRoleBadge').textContent = cust.name;
+    }
+    document.getElementById('loginScreen').classList.add('hidden');
+    document.getElementById('mainApp').classList.remove('hidden');
+    document.getElementById('todayDateDisplay').textContent = new Date().toLocaleDateString(state.lang === 'hi' ? 'hi-IN' : 'en-IN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+    document.getElementById('entryDate').value = new Date().toISOString().slice(0,10);
+    document.getElementById('payDate').value = new Date().toISOString().slice(0,10);
+    document.getElementById('billMonthSelect').value = new Date().toISOString().slice(0,7);
+    populateDropdowns(); loadSettingsForm(); applyLanguage(); showSection('dashboard'); lucide.createIcons();
+  }
+  function logout() {
+    document.getElementById('mainApp').classList.add('hidden');
+    document.getElementById('loginScreen').classList.remove('hidden');
+  }
+
+  // --- CHANGE PASSWORD (ADMIN & CUSTOMER) ---
+  let cpContext = 'login';
+  function openChangePassModal(context) {
+    cpContext = context;
+    const roleRow = document.getElementById('cpRoleRow');
+    const cpRole = document.getElementById('cpRole');
+    if (context === 'inside') {
+      roleRow.classList.add('hidden');
+      cpRole.value = state.role;
+      document.getElementById('cpMobileRow').classList.add('hidden');
+    } else {
+      roleRow.classList.remove('hidden');
+      cpRole.value = loginRole;
+      toggleCpMobileField();
+    }
+    document.getElementById('cpOldPass').value = '';
+    document.getElementById('cpNewPass').value = '';
+    document.getElementById('changePassModal').classList.remove('hidden');
+    lucide.createIcons();
+  }
+  function toggleCpMobileField() {
+    const r = document.getElementById('cpRole').value;
+    document.getElementById('cpMobileRow').classList.toggle('hidden', r !== 'customer');
+  }
+  function handleChangePassword(e) {
+    e.preventDefault();
+    const oldP = document.getElementById('cpOldPass').value;
+    const newP = document.getElementById('cpNewPass').value;
+    const role = cpContext === 'inside' ? state.role : document.getElementById('cpRole').value;
+    if (role === 'admin') {
+      if (oldP !== state.adminPass) return alert(state.lang==='hi'?'वर्तमान एडमिन पासवर्ड गलत है!':'Current admin password is incorrect!');
+      state.adminPass = newP;
+    } else {
+      let cust;
+      if (cpContext === 'inside') {
+        cust = state.customers.find(c => c.id === state.currentCustomerId);
+      } else {
+        const mob = document.getElementById('cpMobile').value.trim();
+        cust = state.customers.find(c => c.mobile === mob);
+      }
+      if (!cust) return alert(state.lang==='hi'?'ग्राहक नहीं मिला!':'Customer not found!');
+      if (oldP !== (cust.password || '1234')) return alert(state.lang==='hi'?'वर्तमान पासवर्ड गलत है!':'Current password is incorrect!');
+      cust.password = newP;
+    }
+    saveState();
+    document.getElementById('changePassModal').classList.add('hidden');
+    alert(state.lang==='hi'?'पासवर्ड सफलतापूर्वक बदल दिया गया!':'Password updated successfully!');
+  }
+
+  function showSection(id) {
+    document.querySelectorAll('main > section').forEach(s => s.classList.add('hidden'));
+    document.getElementById('sec-' + id).classList.remove('hidden');
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active-nav'));
+    const active = document.querySelector(`[data-nav="${id}"]`);
+    if (active) active.classList.add('active-nav');
+    if (id === 'dashboard') renderDashboard();
+    if (id === 'milkEntry') renderBulkEntryTable();
+    if (id === 'customers') renderCustomersTable();
+    if (id === 'billing') generateMonthlyBillView();
+    if (id === 'payments') renderPaymentsTable();
+    if (id === 'reports') renderReportsTable();
+    lucide.createIcons();
+  }
+
+  function populateDropdowns() {
+    const opts = state.customers.map(c => `<option value="${c.id}">${c.name} (${c.mobile})</option>`).join('');
+    document.getElementById('billCustomerSelect').innerHTML = opts;
+    document.getElementById('payCustomer').innerHTML = opts;
+  }
+
+  let dailyChartInstance, paidChartInstance;
+  function renderDashboard() {
+    const today = new Date().toISOString().slice(0,10);
+    const curMonth = today.slice(0,7);
+    const scopedEntries = state.role === 'customer' ? state.entries.filter(e => e.customerId === state.currentCustomerId) : state.entries;
+    const scopedPayments = state.role === 'customer' ? state.payments.filter(p => p.customerId === state.currentCustomerId) : state.payments;
+
+    const todayMorn = scopedEntries.filter(e => e.date === today && e.session === 'morning').reduce((s,e)=>s+e.qty,0);
+    const todayEve = scopedEntries.filter(e => e.date === today && e.session === 'evening').reduce((s,e)=>s+e.qty,0);
+    const todayAmt = scopedEntries.filter(e => e.date === today).reduce((s,e)=>s+e.amount,0);
+    const monthMilk = scopedEntries.filter(e => e.date.startsWith(curMonth)).reduce((s,e)=>s+e.qty,0);
+    const monthBill = scopedEntries.filter(e => e.date.startsWith(curMonth)).reduce((s,e)=>s+e.amount,0);
+    const totalPaid = scopedPayments.reduce((s,p)=>s+Number(p.amount),0);
+    const totalPrev = state.role === 'customer' ? (state.customers.find(c=>c.id===state.currentCustomerId)?.prevBalance||0) : state.customers.reduce((s,c)=>s+Number(c.prevBalance||0),0);
+    const pending = Math.max(0, totalPrev + monthBill - totalPaid);
+
+    const cards = [
+      { label: state.lang==='hi'?'कुल ग्राहक':'Total Customers', val: state.role==='customer'?1:state.customers.length, color: 'text-sky-700', bg: 'bg-sky-50' },
+      { label: state.lang==='hi'?'आज सुबह का दूध':'Today Morning', val: `${todayMorn.toFixed(2)} L`, color: 'text-emerald-700', bg: 'bg-emerald-50' },
+      { label: state.lang==='hi'?'आज शाम का दूध':'Today Evening', val: `${todayEve.toFixed(2)} L`, color: 'text-emerald-700', bg: 'bg-emerald-50' },
+      { label: state.lang==='hi'?'आज की कुल राशि':'Today Amount', val: `₹${todayAmt.toFixed(0)}`, color: 'text-indigo-700', bg: 'bg-indigo-50' },
+      { label: state.lang==='hi'?'इस महीने कुल दूध':'Month Milk', val: `${monthMilk.toFixed(2)} L`, color: 'text-teal-700', bg: 'bg-teal-50' },
+      { label: state.lang==='hi'?'इस महीने का बिल':'Month Bill', val: `₹${monthBill.toFixed(0)}`, color: 'text-sky-700', bg: 'bg-sky-50' },
+      { label: state.lang==='hi'?'कुल प्राप्त भुगतान':'Total Paid', val: `₹${totalPaid.toFixed(0)}`, color: 'text-emerald-700', bg: 'bg-emerald-50' },
+      { label: state.lang==='hi'?'बाकी भुगतान':'Pending Due', val: `₹${pending.toFixed(0)}`, color: 'text-rose-600', bg: 'bg-rose-50' }
+    ];
+    document.getElementById('dashboardCards').innerHTML = cards.map(c => `
+      <div class="${c.bg} rounded-2xl p-4 border border-white shadow-sm">
+        <p class="text-xs font-medium text-slate-500">${c.label}</p>
+        <p class="text-xl font-bold ${c.color} mt-1">${c.val}</p>
+      </div>
+    `).join('');
+
+    const labels = [], milkData = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(); d.setDate(d.getDate()-i);
+      const ds = d.toISOString().slice(0,10);
+      labels.push(ds.slice(5));
+      milkData.push(scopedEntries.filter(e=>e.date===ds).reduce((s,e)=>s+e.qty,0));
+    }
+    if (dailyChartInstance) dailyChartInstance.destroy();
+    dailyChartInstance = new Chart(document.getElementById('dailyMilkChart'), {
+      type: 'bar',
+      data: { labels, datasets: [{ label: 'Litres', data: milkData, backgroundColor: '#10b981', borderRadius: 6 }] },
+      options: { responsive: true, plugins: { legend: { display: false } } }
+    });
+    if (paidChartInstance) paidChartInstance.destroy();
+    paidChartInstance = new Chart(document.getElementById('paidPendingChart'), {
+      type: 'doughnut',
+      data: { labels: [state.lang==='hi'?'प्राप्त':'Paid', state.lang==='hi'?'बाकी':'Pending'], datasets: [{ data: [totalPaid, pending], backgroundColor: ['#059669', '#f43f5e'] }] },
+      options: { responsive: true }
+    });
+  }
+
+  function renderBulkEntryTable() {
+    const date = document.getElementById('entryDate').value;
+    const session = document.getElementById('entrySession').value;
+    document.getElementById('bulkEntryBody').innerHTML = state.customers.map(c => {
+      const existing = state.entries.find(e => e.date === date && e.session === session && e.customerId === c.id);
+      const qty = existing ? existing.qty : (session === 'morning' ? c.morning : c.evening);
+      const rate = existing ? existing.rate : c.rate;
+      const amt = (qty * rate).toFixed(2);
+      return `
+        <tr data-cust="${c.id}">
+          <td class="p-3 font-medium">${c.name}</td>
+          <td class="p-3 text-xs text-slate-500">${c.type}</td>
+          <td class="p-3"><input type="number" step="0.25" min="0" value="${qty}" oninput="calcRow(this)" class="row-qty w-24 px-2 py-1 rounded-lg border border-slate-200 text-sm" /></td>
+          <td class="p-3"><input type="number" step="0.5" min="0" value="${rate}" oninput="calcRow(this)" class="row-rate w-20 px-2 py-1 rounded-lg border border-slate-200 text-sm" /></td>
+          <td class="p-3 font-bold text-emerald-700 row-amt">₹${amt}</td>
+          <td class="p-3"><button onclick="saveSingleEntry('${c.id}')" class="px-3 py-1 rounded-lg bg-emerald-100 text-emerald-800 text-xs font-semibold hover:bg-emerald-200">${state.lang==='hi'?'सेव':'Save'}</button></td>
+        </tr>`;
+    }).join('');
+  }
+  function calcRow(input) {
+    const tr = input.closest('tr');
+    const q = Number(tr.querySelector('.row-qty').value || 0);
+    const r = Number(tr.querySelector('.row-rate').value || 0);
+    tr.querySelector('.row-amt').textContent = `₹${(q*r).toFixed(2)}`;
+  }
+  function upsertEntry(date, session, customerId, qty, rate) {
+    const idx = state.entries.findIndex(e => e.date === date && e.session === session && e.customerId === customerId);
+    const rec = { date, session, customerId, qty, rate, amount: Number((qty * rate).toFixed(2)) };
+    if (idx >= 0) state.entries[idx] = rec; else state.entries.push(rec);
+  }
+  function saveSingleEntry(custId) {
+    const date = document.getElementById('entryDate').value;
+    const session = document.getElementById('entrySession').value;
+    const tr = document.querySelector(`tr[data-cust="${custId}"]`);
+    upsertEntry(date, session, custId, Number(tr.querySelector('.row-qty').value||0), Number(tr.querySelector('.row-rate').value||0));
+    saveState(); alert(state.lang==='hi'?'एंट्री सेव हो गई!':'Entry saved!');
+  }
+  function saveAllBulkEntries() {
+    const date = document.getElementById('entryDate').value;
+    const session = document.getElementById('entrySession').value;
+    document.querySelectorAll('#bulkEntryBody tr').forEach(tr => {
+      upsertEntry(date, session, tr.getAttribute('data-cust'), Number(tr.querySelector('.row-qty').value||0), Number(tr.querySelector('.row-rate').value||0));
+    });
+    saveState(); alert(state.lang==='hi'?'सभी दूध एंट्री सेव हो गईं!':'All milk entries saved!'); renderDashboard();
+  }
+
+  // --- CUSTOMERS (ADD, EDIT, DELETE) ---
+  function renderCustomersTable() {
+    const q = (document.getElementById('customerSearch').value || '').toLowerCase();
+    const list = state.customers.filter(c => c.name.toLowerCase().includes(q) || c.mobile.includes(q));
+    document.getElementById('customersTableBody').innerHTML = list.map(c => `
+      <tr>
+        <td class="p-3 text-xs font-mono text-slate-500">${c.id}</td>
+        <td class="p-3 font-semibold">${c.name}</td>
+        <td class="p-3">${c.mobile}</td>
+        <td class="p-3 text-xs">${c.type}</td>
+        <td class="p-3">₹${c.rate}/L</td>
+        <td class="p-3 text-xs">${c.morning}L / ${c.evening}L</td>
+        <td class="p-3"><span class="px-2 py-0.5 rounded-full text-xs ${c.status==='Active'?'bg-emerald-100 text-emerald-700':'bg-slate-200 text-slate-600'}">${c.status}</span></td>
+        <td class="p-3 flex gap-2">
+          <button onclick="openCustomerModal('${c.id}')" class="px-2.5 py-1 rounded-lg bg-sky-50 text-sky-700 hover:bg-sky-100 text-xs font-semibold">Edit</button>
+          <button onclick="deleteCustomer('${c.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs font-semibold">Delete</button>
+        </td>
+      </tr>`).join('');
+  }
+  function openCustomerModal(editId = null) {
+    document.getElementById('editCustId').value = editId || '';
+    if (editId) {
+      const c = state.customers.find(x => x.id === editId);
+      if (!c) return;
+      document.getElementById('customerModalTitle').textContent = i18n[state.lang].editCustomer;
+      document.getElementById('custName').value = c.name;
+      document.getElementById('custMobile').value = c.mobile;
+      document.getElementById('custAddress').value = c.address || '';
+      document.getElementById('custType').value = c.type;
+      document.getElementById('custRate').value = c.rate;
+      document.getElementById('custMorning').value = c.morning;
+      document.getElementById('custEvening').value = c.evening;
+      document.getElementById('custPrevBal').value = c.prevBalance || 0;
+      document.getElementById('custStatus').value = c.status || 'Active';
+      document.getElementById('custPass').value = c.password || '1234';
+    } else {
+      document.getElementById('customerModalTitle').textContent = i18n[state.lang].addCustomer;
+      document.getElementById('custName').value = '';
+      document.getElementById('custMobile').value = '';
+      document.getElementById('custAddress').value = '';
+      document.getElementById('custRate').value = state.settings.defaultRate || 60;
+      document.getElementById('custMorning').value = 1;
+      document.getElementById('custEvening').value = 1;
+      document.getElementById('custPrevBal').value = 0;
+      document.getElementById('custStatus').value = 'Active';
+      document.getElementById('custPass').value = '1234';
+    }
+    document.getElementById('customerModal').classList.remove('hidden');
+  }
+  function closeCustomerModal() { document.getElementById('customerModal').classList.add('hidden'); }
+  function saveCustomer(e) {
+    e.preventDefault();
+    const editId = document.getElementById('editCustId').value;
+    const payload = {
+      name: document.getElementById('custName').value,
+      mobile: document.getElementById('custMobile').value.trim(),
+      address: document.getElementById('custAddress').value,
+      type: document.getElementById('custType').value,
+      rate: Number(document.getElementById('custRate').value),
+      morning: Number(document.getElementById('custMorning').value),
+      evening: Number(document.getElementById('custEvening').value),
+      prevBalance: Number(document.getElementById('custPrevBal').value || 0),
+      status: document.getElementById('custStatus').value || 'Active',
+      password: document.getElementById('custPass').value || '1234'
+    };
+    if (editId) {
+      const idx = state.customers.findIndex(c => c.id === editId);
+      if (idx >= 0) state.customers[idx] = { ...state.customers[idx], ...payload };
+    } else {
+      const id = 'C' + String(state.customers.length + 1).padStart(3, '0');
+      state.customers.push({ id, ...payload });
+    }
+    saveState(); populateDropdowns(); renderCustomersTable(); closeCustomerModal();
+  }
+  function deleteCustomer(id) {
+    if (!confirm('Delete customer?')) return;
+    state.customers = state.customers.filter(c => c.id !== id);
+    saveState(); populateDropdowns(); renderCustomersTable();
+  }
+
+  // --- MONTHLY BILLING & UPI QR ---
+  let lastBillSummary = null;
+  function getUpiPaymentLink(amount, note) {
+    const upiId = state.settings.upiId || '8293088136@ybl';
+    const pn = encodeURIComponent(state.settings.name || 'Dairy');
+    const tn = encodeURIComponent(note || 'Milk Bill');
+    const am = Math.max(0, Number(amount || 0)).toFixed(2);
+    return `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${pn}&am=${am}&cu=INR&tn=${tn}`;
+  }
+  function generateMonthlyBillView() {
+    const custId = state.role === 'customer' ? state.currentCustomerId : document.getElementById('billCustomerSelect').value;
+    const month = document.getElementById('billMonthSelect').value;
+    const cust = state.customers.find(c => c.id === custId);
+    if (!cust || !month) return;
+
+    const entries = state.entries.filter(e => e.customerId === custId && e.date.startsWith(month)).sort((a,b)=>a.date.localeCompare(b.date));
+    const mornMilk = entries.filter(e=>e.session==='morning').reduce((s,e)=>s+e.qty,0);
+    const eveMilk = entries.filter(e=>e.session==='evening').reduce((s,e)=>s+e.qty,0);
+    const totalMilk = mornMilk + eveMilk;
+    const totalBill = entries.reduce((s,e)=>s+e.amount,0);
+    const paid = state.payments.filter(p=>p.customerId===custId && p.date.startsWith(month)).reduce((s,p)=>s+Number(p.amount),0);
+    const finalDue = Number(cust.prevBalance || 0) + totalBill - paid;
+
+    lastBillSummary = { cust, month, mornMilk, eveMilk, totalMilk, totalBill, paid, finalDue };
+
+    const rowsByDate = {};
+    entries.forEach(e => {
+      if (!rowsByDate[e.date]) rowsByDate[e.date] = { m: 0, e: 0, amt: 0 };
+      if (e.session === 'morning') rowsByDate[e.date].m = e.qty; else rowsByDate[e.date].e = e.qty;
+      rowsByDate[e.date].amt += e.amount;
+    });
+
+    document.getElementById('monthlyBillContainer').innerHTML = `
+      <div class="border border-emerald-200 rounded-2xl p-5 bg-gradient-to-br from-emerald-50/50 to-sky-50/50">
+        <div class="flex flex-wrap justify-between border-b border-emerald-200 pb-3 mb-4">
+          <div>
+            <h3 class="text-lg font-bold text-slate-900">${state.settings.name}</h3>
+            <p class="text-xs text-slate-600">${cust.name} • ${cust.mobile}</p>
+          </div>
+          <span class="text-xs font-semibold px-2.5 py-1 h-fit rounded-full bg-white border border-emerald-200 text-emerald-700">${month}</span>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4 text-center">
+          <div class="bg-white rounded-xl p-3 border border-slate-100"><p class="text-xs text-slate-500">${state.lang==='hi'?'सुबह/शाम':'Morn/Eve'}</p><p class="font-bold text-sm">${mornMilk}L / ${eveMilk}L</p></div>
+          <div class="bg-white rounded-xl p-3 border border-slate-100"><p class="text-xs text-slate-500">${state.lang==='hi'?'कुल दूध':'Total Milk'}</p><p class="font-bold text-sm text-emerald-700">${totalMilk.toFixed(2)} L</p></div>
+          <div class="bg-white rounded-xl p-3 border border-slate-100"><p class="text-xs text-slate-500">${state.lang==='hi'?'मासिक बिल':'Month Bill'}</p><p class="font-bold text-sm">₹${totalBill.toFixed(2)}</p></div>
+          <div class="bg-white rounded-xl p-3 border border-rose-100"><p class="text-xs text-slate-500">${state.lang==='hi'?'बाकी भुगतान':'Balance Due'}</p><p class="font-bold text-sm text-rose-600">₹${finalDue.toFixed(2)}</p></div>
+        </div>
+        <table class="w-full text-xs text-left bg-white rounded-xl overflow-hidden">
+          <thead class="bg-slate-100"><tr><th class="p-2">Date</th><th class="p-2">Morning (L)</th><th class="p-2">Evening (L)</th><th class="p-2">Total (₹)</th></tr></thead>
+          <tbody class="divide-y divide-slate-100">
+            ${Object.keys(rowsByDate).map(d => `<tr><td class="p-2">${d}</td><td class="p-2">${rowsByDate[d].m}</td><td class="p-2">${rowsByDate[d].e}</td><td class="p-2 font-semibold">₹${rowsByDate[d].amt.toFixed(2)}</td></tr>`).join('')}
+          </tbody>
+        </table>
+      </div>`;
+  }
+  function openUpiQrModal() {
+    if (!lastBillSummary) generateMonthlyBillView();
+    if (!lastBillSummary) return;
+    const b = lastBillSummary;
+    const amt = Math.max(0, b.finalDue);
+    const upiLink = getUpiPaymentLink(amt, `Milk Bill ${b.month} - ${b.cust.name}`);
+    const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(upiLink)}`;
+    document.getElementById('upiQrSubText').textContent = `${b.cust.name} • ${b.month}`;
+    document.getElementById('upiQrImg').src = qrUrl;
+    document.getElementById('upiQrAmount').textContent = `Payable Amount: ₹${amt.toFixed(2)}`;
+    document.getElementById('upiQrIdText').textContent = `+918293088136 / ${state.settings.upiId || '8293088136@ybl'}`;
+    document.getElementById('upiDirectPayLink').href = upiLink;
+    document.getElementById('upiQrModal').classList.remove('hidden');
+  }
+  function shareBillWhatsApp() {
+    if (!lastBillSummary) return;
+    const b = lastBillSummary;
+    const amt = Math.max(0, b.finalDue);
+    const upiLink = getUpiPaymentLink(amt, `Milk Bill ${b.month}`);
+    const qrImgUrl = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(upiLink)}`;
+    const msg = `🥛 *${state.settings.name}*\nबिल महीना: ${b.month}\nग्राहक: ${b.cust.name}\nकुल दूध: ${b.totalMilk.toFixed(2)} L\nकुल बिल: ₹${b.totalBill.toFixed(2)}\nप्राप्त: ₹${b.paid.toFixed(2)}\nबाकी भुगतान: ₹${amt.toFixed(2)}\n\n💳 *UPI से भुगतान करें (+918293088136):*\n${upiLink}\n\n📲 *QR Code Link:*\n${qrImgUrl}`;
+    const targetPhone = state.role === 'customer' ? '918293088136' : `91${b.cust.mobile}`;
+    window.open(`https://wa.me/${targetPhone}?text=${encodeURIComponent(msg)}`, '_blank');
+  }
+
+  // --- PAYMENTS (ADD, EDIT, DELETE) ---
+  function handleSavePayment(e) {
+    e.preventDefault();
+    const editId = document.getElementById('editPayId').value;
+    const rec = {
+      customerId: document.getElementById('payCustomer').value,
+      date: document.getElementById('payDate').value,
+      amount: Number(document.getElementById('payAmount').value),
+      mode: document.getElementById('payMode').value,
+      remark: document.getElementById('payRemark').value
+    };
+    if (editId) {
+      const idx = state.payments.findIndex(p => p.id === editId);
+      if (idx >= 0) state.payments[idx] = { id: editId, ...rec };
+    } else {
+      state.payments.unshift({ id: 'P' + Date.now(), ...rec });
+    }
+    saveState(); resetPaymentForm(); renderPaymentsTable(); renderDashboard();
+  }
+  function editPayment(id) {
+    const p = state.payments.find(x => x.id === id);
+    if (!p) return;
+    document.getElementById('editPayId').value = p.id;
+    document.getElementById('payCustomer').value = p.customerId;
+    document.getElementById('payDate').value = p.date;
+    document.getElementById('payAmount').value = p.amount;
+    document.getElementById('payMode').value = p.mode;
+    document.getElementById('payRemark').value = p.remark || '';
+    document.getElementById('paymentFormTitle').textContent = i18n[state.lang].editPayment;
+    document.getElementById('savePayBtn').textContent = i18n[state.lang].editPayment;
+    document.getElementById('cancelPayEditBtn').classList.remove('hidden');
+  }
+  function deletePayment(id) {
+    if (!confirm('Delete this payment record?')) return;
+    state.payments = state.payments.filter(p => p.id !== id);
+    saveState(); renderPaymentsTable(); renderDashboard();
+  }
+  function resetPaymentForm() {
+    document.getElementById('editPayId').value = '';
+    document.getElementById('payAmount').value = '';
+    document.getElementById('payRemark').value = '';
+    document.getElementById('payDate').value = new Date().toISOString().slice(0,10);
+    document.getElementById('paymentFormTitle').textContent = i18n[state.lang].recordPayment;
+    document.getElementById('savePayBtn').textContent = i18n[state.lang].savePayment;
+    document.getElementById('cancelPayEditBtn').classList.add('hidden');
+  }
+  function renderPaymentsTable() {
+    document.getElementById('paymentsTableBody').innerHTML = state.payments.map(p => {
+      const cust = state.customers.find(c => c.id === p.customerId);
+      return `<tr>
+        <td class="p-3">${p.date}</td>
+        <td class="p-3 font-medium">${cust ? cust.name : p.customerId}</td>
+        <td class="p-3 font-bold text-emerald-700">₹${p.amount}</td>
+        <td class="p-3">${p.mode}</td>
+        <td class="p-3 text-xs text-slate-500">${p.remark||''}</td>
+        <td class="p-3 flex gap-1.5">
+          <button onclick="editPayment('${p.id}')" class="px-2 py-1 rounded-lg bg-sky-50 text-sky-700 hover:bg-sky-100 text-xs font-semibold">Edit</button>
+          <button onclick="deletePayment('${p.id}')" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs font-semibold">Delete</button>
+        </td>
+      </tr>`;
+    }).join('');
+  }
+
+  function renderReportsTable() {
+    document.getElementById('reportsTableBody').innerHTML = state.customers.map(c => {
+      const milk = state.entries.filter(e=>e.customerId===c.id).reduce((s,e)=>s+e.qty,0);
+      const bill = state.entries.filter(e=>e.customerId===c.id).reduce((s,e)=>s+e.amount,0);
+      const paid = state.payments.filter(p=>p.customerId===c.id).reduce((s,p)=>s+Number(p.amount),0);
+      const due = Number(c.prevBalance||0) + bill - paid;
+      return `<tr><td class="p-3 font-semibold">${c.name}</td><td class="p-3">${c.mobile}</td><td class="p-3">${milk.toFixed(2)} L</td><td class="p-3">₹${bill.toFixed(2)}</td><td class="p-3 text-emerald-700">₹${paid.toFixed(2)}</td><td class="p-3 font-bold text-rose-600">₹${due.toFixed(2)}</td></tr>`;
+    }).join('');
+  }
+  function exportReportCSV() {
+    let csv = 'Customer,Mobile,Total Milk (L),Total Bill (INR),Paid (INR),Balance Due (INR)\n';
+    state.customers.forEach(c => {
+      const milk = state.entries.filter(e=>e.customerId===c.id).reduce((s,e)=>s+e.qty,0);
+      const bill = state.entries.filter(e=>e.customerId===c.id).reduce((s,e)=>s+e.amount,0);
+      const paid = state.payments.filter(p=>p.customerId===c.id).reduce((s,p)=>s+Number(p.amount),0);
+      csv += `${c.name},${c.mobile},${milk.toFixed(2)},${bill.toFixed(2)},${paid.toFixed(2)},${(Number(c.prevBalance||0)+bill-paid).toFixed(2)}\n`;
+    });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+    a.download = 'dairy-pending-report.csv';
+    a.click();
+  }
+
+  function loadSettingsForm() {
+    document.getElementById('setDairyName').value = state.settings.name;
+    document.getElementById('setOwnerName').value = state.settings.owner;
+    document.getElementById('setPhone').value = state.settings.phone;
+    document.getElementById('setUpiId').value = state.settings.upiId || '8293088136@ybl';
+    document.getElementById('setRate').value = state.settings.defaultRate;
+  }
+  function saveSettings(e) {
+    e.preventDefault();
+    state.settings = {
+      name: document.getElementById('setDairyName').value,
+      owner: document.getElementById('setOwnerName').value,
+      phone: document.getElementById('setPhone').value,
+      upiId: document.getElementById('setUpiId').value.trim() || '8293088136@ybl',
+      defaultRate: Number(document.getElementById('setRate').value)
+    };
+    saveState(); applyLanguage(); alert('Settings saved!');
+  }
+  function exportBackupJSON() {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }));
+    a.download = 'dairy-backup.json';
+    a.click();
+  }
+  function resetDemoData() {
+    if (!confirm('Reset all data to demo defaults?')) return;
+    localStorage.removeItem('dairy_mgmt_state_v2');
+    state = defaultState();
+    saveState(); populateDropdowns(); loadSettingsForm(); applyLanguage();
+    alert('Reset complete!');
+  }
+
+  loadState();
+  lucide.createIcons();
+</script>
+</body>
+</html>
